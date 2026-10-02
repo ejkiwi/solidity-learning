@@ -15,3 +15,6 @@ node_modules
 
 # Hardhat Ignition default folder for deployments against a local node
 ignition/deployments/chain-31337
+
+#실습영상따라햇는데안쓰게된거.
+test/test_4주차_2회차.txt
