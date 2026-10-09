@@ -78,4 +78,55 @@ describe("My Token", () => {
         ).to.be.revertedWith("insufficient balance");
     });
   });
+
+  describe("TransferFrom", () => {
+    it("should emit Approval event", async () => {
+        const signer1 = signers[1];
+        await expect(
+        myTokenC.approve(
+            signer1.address,
+            hre.ethers.parseUnits("10", decimals)
+        )
+        )
+        .to.emit(myTokenC, "Approval")
+        .withArgs(signer1.address, hre.ethers.parseUnits("10", decimals));
+    });
+
+    it("should be reverted with insufficient allowance error", async () => {
+        const signer0 = signers[0];
+        const signer1 = signers[1];
+        await expect(
+        myTokenC
+            .connect(signer1)
+            .transferFrom(
+            signer0.address,
+            signer1.address,
+            hre.ethers.parseUnits("1", decimals)
+            )
+        ).to.be.revertedWith("insufficient allowance");
+    });
+
+    //6주차 과제 : approve와 transferFrom으로 1 MT를 전송하고 양쪽 계정의 잔액을 검증한다.
+    it("should transfer 1MT from signer0 to signer1 after approval", async () => {
+        const signer0 = signers[0];
+        const signer1 = signers[1];
+        const amount = hre.ethers.parseUnits("1", decimals);
+
+        // signer0이 signer1에게 1 MT 이동 권한 부여
+        await myTokenC.connect(signer0).approve(signer1.address, amount);
+
+        // signer1이 signer0의 1 MT를 자신의 주소로 전송
+        await myTokenC
+            .connect(signer1)
+            .transferFrom(signer0.address, signer1.address, amount);
+
+        // signer1: 1 MT
+        expect(await myTokenC.balanceOf(signer1.address)).equal(amount);
+
+        // signer0: 최초 100 MT에서 1 MT를 뺀 99 MT
+        expect(await myTokenC.balanceOf(signer0.address)).equal(
+            mintingAmount * 10n ** decimals - amount
+        );
+    });
+  });
 });
