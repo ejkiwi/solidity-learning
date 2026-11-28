@@ -88,6 +88,52 @@ describe("TinyBank", () => {
         });
     });
 
+    describe("currentReward", () => {
+        it("should return 0 for an address without stake", async () => {
+            expect(await tinyBankC.currentReward(signers[1].address)).equal(0);
+        });
+
+        it("should return the reward accumulated so far", async () => {
+            const signer0 = signers[0];
+            const stakingAmount = hre.ethers.parseUnits("50", DECIMALS);
+            await myTokenC.approve(await tinyBankC.getAddress(), stakingAmount);
+            await tinyBankC.stake(stakingAmount);
+
+            const BLOCKS = 5n;
+            const transferAmount = hre.ethers.parseUnits("1", DECIMALS);
+            for (let i = 0; i < BLOCKS; i++) {
+                await myTokenC.transfer(transferAmount, signer0.address);
+            }
+
+            // 1 MT/block * 5 blocks, signer0 has 100% of totalStaked
+            expect(await tinyBankC.currentReward(signer0.address)).equal(
+                hre.ethers.parseUnits(BLOCKS.toString(), DECIMALS)
+            );
+        });
+
+        it("should split the reward by staked share", async () => {
+            const signer0 = signers[0];
+            const signer1 = signers[1];
+            const amount0 = hre.ethers.parseUnits("30", DECIMALS);
+            const amount1 = hre.ethers.parseUnits("10", DECIMALS);
+            await myTokenC.transfer(amount1, signer1.address);
+
+            await myTokenC.approve(await tinyBankC.getAddress(), amount0);
+            await tinyBankC.stake(amount0);
+            await myTokenC.connect(signer1).approve(await tinyBankC.getAddress(), amount1);
+            await tinyBankC.connect(signer1).stake(amount1);
+
+            // mine 1 block
+            await myTokenC.transfer(1n, signer0.address);
+
+            // signer1 : 1 block * 1 MT * 10 / 40
+            const rewardPerBlock = await tinyBankC.rewardPerBlock();
+            expect(await tinyBankC.currentReward(signer1.address)).equal(
+                (rewardPerBlock * amount1) / (amount0 + amount1)
+            );
+        });
+    });
+
     describe("Multi Manager", () => {
         const rewardToChange = hre.ethers.parseUnits("10", DECIMALS);
 
