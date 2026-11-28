@@ -136,4 +136,18 @@ describe("My Token", () => {
         );
     });
   });
+
+  describe("Faucet", () => {
+    it("should mint requested amount to the caller", async () => {
+      const signer1 = signers[1];
+      const amount = hre.ethers.parseUnits("100", DECIMALS);
+      await expect(myTokenC.connect(signer1).faucet(amount))
+        .to.emit(myTokenC, "Transfer")
+        .withArgs(hre.ethers.ZeroAddress, signer1.address, amount);
+      expect(await myTokenC.balanceOf(signer1.address)).equal(amount);
+      expect(await myTokenC.totalSupply()).equal(
+        MINTING_AMOUNT * 10n ** DECIMALS + amount
+      );
+    });
+  });
 });
